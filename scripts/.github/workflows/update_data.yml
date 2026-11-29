@@ -1,0 +1,61 @@
+name: Update Market Intelligence SQLite
+
+on:
+  schedule:
+    # Runs every hour at minute 15 (IST :45)
+    - cron: "15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-data-update"
+  cancel-in-progress: false
+
+jobs:
+  build_and_publish:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Market Data Fetcher
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          PAGES_DB_URL: "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/market_intel.sqlite"
+        run: python scripts/fetch_data.py
+
+      - name: Save permanent FII/DII CSV updates to repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/*.csv
+          if ! git diff --cached --quiet; then
+            git commit -m "Auto-update FII/DII & Participant OI CSVs"
+            git push
+          else
+            echo "No new FII/DII CSV rows to commit."
+          fi
+
+      - name: Upload SQLite to GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./public
+
+      - name: Deploy SQLite to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
