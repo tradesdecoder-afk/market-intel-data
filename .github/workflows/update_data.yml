@@ -1,9 +1,11 @@
-name: Update Market Intelligence SQLite
+name: Update FII-DII SQLite
 
 on:
   schedule:
-    # Runs every hour at minute 15 (IST :45)
-    - cron: "15 * * * *"
+    # Mon-Fri at 6:45 PM, 8:15 PM, and 10:00 PM IST
+    - cron: "15 13 * * 1-5"
+    - cron: "45 14 * * 1-5"
+    - cron: "30 16 * * 1-5"
   workflow_dispatch:
 
 permissions:
@@ -33,10 +35,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run Market Data Fetcher
-        env:
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
-          PAGES_DB_URL: "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/market_intel.sqlite"
+      - name: Run FII-DII Fetcher
         run: python scripts/fetch_data.py
 
       - name: Save permanent FII/DII CSV updates to repo
