@@ -1,2 +1,2 @@
 curl_cffi>=0.7.0
-feedparser>=6.0.11
+
